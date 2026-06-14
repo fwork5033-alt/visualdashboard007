@@ -1,7 +1,8 @@
+import { useEffect } from "react";
 import { useActiveDataset } from "@/hooks/use-active-dataset";
 import { useGetDataset, useListDatasets, getGetDatasetQueryKey } from "@workspace/api-client-react";
 import { Link } from "wouter";
-import { Upload, FileSpreadsheet, AlertCircle } from "lucide-react";
+import { Upload, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,13 +10,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function Dashboard() {
   const { activeDatasetId, setActiveDatasetId } = useActiveDataset();
   const { data: datasets, isLoading: isLoadingList } = useListDatasets();
-  
-  // Set active dataset to most recent if none selected and datasets exist
-  if (!activeDatasetId && datasets && datasets.length > 0) {
-    // Sort by uploadedAt desc
-    const recent = [...datasets].sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
-    setActiveDatasetId(recent[0].id);
-  }
+
+  // Auto-select the most recent dataset if none is active
+  useEffect(() => {
+    if (!activeDatasetId && datasets && datasets.length > 0) {
+      const recent = [...datasets].sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
+      setActiveDatasetId(recent[0].id);
+    }
+  }, [activeDatasetId, datasets, setActiveDatasetId]);
 
   const { data: activeDataset, isLoading: isLoadingDataset } = useGetDataset(
     activeDatasetId || "", 

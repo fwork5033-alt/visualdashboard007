@@ -25,34 +25,9 @@ export default function DataTable() {
   });
 
   const isLoading = loadingDataset || loadingStats;
-
-  if (!activeDatasetId) {
-    return (
-      <div className="h-[80vh] flex flex-col items-center justify-center text-center space-y-6">
-        <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center">
-          <Upload className="w-10 h-10 text-primary" />
-        </div>
-        <div className="space-y-2 max-w-md">
-          <h2 className="text-2xl font-bold">No dataset selected</h2>
-          <p className="text-muted-foreground">Upload a CSV to see your data in a table.</p>
-        </div>
-        <Link href="/upload"><Button size="lg">Upload CSV</Button></Link>
-      </div>
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <h1 className="text-3xl font-bold tracking-tight">Data Table</h1>
-        <Skeleton className="h-[400px] w-full rounded-xl" />
-      </div>
-    );
-  }
-
   const columns = dataset?.columns ?? [];
 
-  // Build mock rows from stats for display (since we don't store raw rows)
+  // ALL hooks must be called unconditionally before any early returns
   const mockRows = useMemo(() => {
     if (!stats || !columns.length) return [];
     return Array.from({ length: Math.min(100, dataset?.totalRows ?? 0) }, (_, i) => {
@@ -89,6 +64,31 @@ export default function DataTable() {
 
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const paginated = sorted.slice((page - 1) * pageSize, page * pageSize);
+
+  // Early returns AFTER all hooks
+  if (!activeDatasetId) {
+    return (
+      <div className="h-[80vh] flex flex-col items-center justify-center text-center space-y-6">
+        <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center">
+          <Upload className="w-10 h-10 text-primary" />
+        </div>
+        <div className="space-y-2 max-w-md">
+          <h2 className="text-2xl font-bold">No dataset selected</h2>
+          <p className="text-muted-foreground">Upload a CSV to see your data in a table.</p>
+        </div>
+        <Link href="/upload"><Button size="lg">Upload CSV</Button></Link>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-3xl font-bold tracking-tight">Data Table</h1>
+        <Skeleton className="h-[400px] w-full rounded-xl" />
+      </div>
+    );
+  }
 
   const handleSort = (col: string) => {
     if (sortCol === col) {
@@ -144,9 +144,7 @@ export default function DataTable() {
                         <span className="truncate max-w-[120px]">{col}</span>
                         {sortCol === col ? (
                           sortDir === "asc" ? <ChevronUp className="w-3 h-3 shrink-0" /> : <ChevronDown className="w-3 h-3 shrink-0" />
-                        ) : (
-                          <ChevronUp className="w-3 h-3 shrink-0 opacity-0 group-hover:opacity-40" />
-                        )}
+                        ) : null}
                       </div>
                     </th>
                   ))}
