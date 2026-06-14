@@ -3,13 +3,15 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: DataVista API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: datasets
+    description: CSV dataset operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,117 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /datasets:
+    get:
+      operationId: listDatasets
+      tags: [datasets]
+      summary: List all uploaded datasets
+      responses:
+        "200":
+          description: List of datasets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DatasetSummary"
+
+  /datasets/upload:
+    post:
+      operationId: uploadDataset
+      tags: [datasets]
+      summary: Upload a CSV file
+      responses:
+        "201":
+          description: Dataset uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DatasetDetail"
+        "400":
+          description: Invalid file
+
+  /datasets/{id}:
+    get:
+      operationId: getDataset
+      tags: [datasets]
+      summary: Get dataset overview
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dataset detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DatasetDetail"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteDataset
+      tags: [datasets]
+      summary: Delete a dataset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /datasets/{id}/stats:
+    get:
+      operationId: getDatasetStats
+      tags: [datasets]
+      summary: Get statistical summary per column
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Statistical summary
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ColumnStat"
+        "404":
+          description: Not found
+
+  /datasets/{id}/charts:
+    get:
+      operationId: getDatasetCharts
+      tags: [datasets]
+      summary: Get all chart data for a dataset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Chart data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChartData"
+        "404":
+          description: Not found
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +147,156 @@ components:
       required:
         - status
 
+    DatasetSummary:
+      type: object
+      required: [id, filename, uploadedAt, totalRows, totalColumns]
+      properties:
+        id:
+          type: string
+        filename:
+          type: string
+        uploadedAt:
+          type: string
+        totalRows:
+          type: integer
+        totalColumns:
+          type: integer
+
+    DatasetDetail:
+      type: object
+      required: [id, filename, uploadedAt, totalRows, totalColumns, missingValuesPct, average, stdDeviation, columns]
+      properties:
+        id:
+          type: string
+        filename:
+          type: string
+        uploadedAt:
+          type: string
+        totalRows:
+          type: integer
+        totalColumns:
+          type: integer
+        missingValuesPct:
+          type: number
+        average:
+          type: number
+        stdDeviation:
+          type: number
+        columns:
+          type: array
+          items:
+            type: string
+
+    ColumnStat:
+      type: object
+      required: [column, mean, median, mode, stdDeviation, min, max, missingPct]
+      properties:
+        column:
+          type: string
+        mean:
+          type: ["number", "null"]
+        median:
+          type: ["number", "null"]
+        mode:
+          type: ["number", "null"]
+        stdDeviation:
+          type: ["number", "null"]
+        min:
+          type: ["number", "null"]
+        max:
+          type: ["number", "null"]
+        missingPct:
+          type: number
+
+    ChartData:
+      type: object
+      required: [lineChart, barChart, pieChart, histogram, correlationHeatmap]
+      properties:
+        lineChart:
+          $ref: "#/components/schemas/LineChartData"
+        barChart:
+          $ref: "#/components/schemas/BarChartData"
+        pieChart:
+          $ref: "#/components/schemas/PieChartData"
+        histogram:
+          $ref: "#/components/schemas/HistogramData"
+        correlationHeatmap:
+          $ref: "#/components/schemas/HeatmapData"
+
+    LineChartData:
+      type: object
+      required: [labels, series]
+      properties:
+        labels:
+          type: array
+          items:
+            type: string
+        series:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChartSeries"
+
+    ChartSeries:
+      type: object
+      required: [name, data]
+      properties:
+        name:
+          type: string
+        data:
+          type: array
+          items:
+            type: number
+
+    BarChartData:
+      type: object
+      required: [labels, series]
+      properties:
+        labels:
+          type: array
+          items:
+            type: string
+        series:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChartSeries"
+
+    PieChartData:
+      type: object
+      required: [labels, values]
+      properties:
+        labels:
+          type: array
+          items:
+            type: string
+        values:
+          type: array
+          items:
+            type: number
+
+    HistogramData:
+      type: object
+      required: [buckets, counts]
+      properties:
+        buckets:
+          type: array
+          items:
+            type: string
+        counts:
+          type: array
+          items:
+            type: number
+
+    HeatmapData:
+      type: object
+      required: [columns, matrix]
+      properties:
+        columns:
+          type: array
+          items:
+            type: string
+        matrix:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
